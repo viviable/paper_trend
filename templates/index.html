@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Research Trend Explorer</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+    <style>
+      :root {
+        --bg: #0a0f1f;
+        --panel: rgba(255, 255, 255, 0.06);
+        --panel-strong: rgba(255, 255, 255, 0.12);
+        --text: #e8edf5;
+        --muted: #9fb3c8;
+        --accent: #7dd3fc;
+        --accent-2: #f6c177;
+        --danger: #f472b6;
+        --border: rgba(255, 255, 255, 0.08);
+        --shadow: 0 18px 50px rgba(0, 0, 0, 0.4);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: "Space Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: radial-gradient(circle at 20% 20%, rgba(125, 211, 252, 0.08), transparent 30%),
+          radial-gradient(circle at 80% 10%, rgba(246, 193, 119, 0.08), transparent 28%),
+          linear-gradient(145deg, #060b17, #0f1d36 45%, #0b1224);
+        color: var(--text);
+      }
+
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 32px 32px 12px;
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 32px;
+        letter-spacing: 0.5px;
+      }
+
+      .tagline {
+        color: var(--muted);
+        font-size: 15px;
+      }
+
+      main {
+        max-width: 1180px;
+        margin: 0 auto 48px;
+        padding: 0 32px 32px;
+      }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        padding: 18px;
+        backdrop-filter: blur(6px);
+      }
+
+      form.card {
+        margin-bottom: 18px;
+      }
+
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 12px 16px;
+        margin-top: 12px;
+      }
+
+      label {
+        font-weight: 600;
+        font-size: 13px;
+        letter-spacing: 0.2px;
+      }
+
+      input[type="text"],
+      input[type="number"] {
+        width: 100%;
+        margin-top: 6px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.03);
+        color: var(--text);
+        font-size: 14px;
+      }
+
+      .checkbox-inline {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        font-size: 14px;
+        margin-top: 12px;
+      }
+
+      button {
+        margin-top: 12px;
+        padding: 12px 18px;
+        border: none;
+        border-radius: 12px;
+        background: linear-gradient(120deg, var(--accent), #3b82f6);
+        color: #04101c;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        cursor: pointer;
+        box-shadow: 0 14px 30px rgba(59, 130, 246, 0.25);
+        transition: transform 0.12s ease, box-shadow 0.12s ease;
+      }
+
+      button:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 18px 38px rgba(59, 130, 246, 0.32);
+      }
+
+      .alert {
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: rgba(244, 114, 182, 0.1);
+        border: 1px solid rgba(244, 114, 182, 0.4);
+        color: var(--danger);
+        font-weight: 600;
+      }
+
+      .grid-two {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+
+      .chart-wrapper {
+        padding: 14px;
+        border-radius: 16px;
+        background: var(--panel-strong);
+        border: 1px solid var(--border);
+      }
+
+      .chart-title {
+        margin: 0 0 6px;
+        font-size: 14px;
+        letter-spacing: 0.2px;
+        color: var(--muted);
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 8px;
+      }
+
+      th,
+      td {
+        padding: 10px;
+        border-bottom: 1px solid var(--border);
+        text-align: left;
+        font-size: 14px;
+      }
+
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+
+      td a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+
+      .table-container {
+        overflow: auto;
+        max-height: 420px;
+      }
+
+      .pill {
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .empty {
+        color: var(--muted);
+        font-style: italic;
+      }
+
+      @media (max-width: 640px) {
+        header,
+        main {
+          padding: 0 18px 24px;
+        }
+
+        h1 {
+          font-size: 26px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>Research Trend Explorer</h1>
+        <div class="tagline">关键词检索 + 引用过滤，带时序可视化</div>
+      </div>
+      <div class="pill">数据源：OpenAlex + arXiv</div>
+    </header>
+
+    <main>
+      <form method="post" class="card">
+        <label>关键词（空格分隔）</label>
+        <input
+          type="text"
+          name="keywords"
+          placeholder="例如：agent reasoning llm"
+          value="{{ form_values.keywords }}"
+          required
+        />
+
+        <div class="form-grid">
+          <div>
+            <label>起始年份</label>
+            <input
+              type="number"
+              name="start_year"
+              min="1900"
+              max="2100"
+              value="{{ form_values.start_year }}"
+            />
+          </div>
+          <div>
+            <label>结束年份</label>
+            <input
+              type="number"
+              name="end_year"
+              min="1900"
+              max="2100"
+              value="{{ form_values.end_year }}"
+            />
+          </div>
+          <div>
+            <label>最小引用数</label>
+            <input
+              type="number"
+              name="min_citations"
+              min="0"
+              value="{{ form_values.min_citations }}"
+            />
+          </div>
+          <div>
+            <label>最多抓取页数</label>
+            <input
+              type="number"
+              name="max_pages"
+              min="1"
+              max="50"
+              value="{{ form_values.max_pages }}"
+            />
+          </div>
+        </div>
+
+        <label class="checkbox-inline">
+          <input
+            type="checkbox"
+            name="use_arxiv_first_version"
+            {% if form_values.use_arxiv_first_version %}checked{% endif %}
+          />
+          结合 arXiv v1 时间排序
+        </label>
+
+        <button type="submit">开始搜索</button>
+
+        {% if error %}
+        <div class="alert">{{ error }}</div>
+        {% endif %}
+      </form>
+
+      <div class="grid-two">
+        <div class="chart-wrapper">
+          <div class="chart-title">每年出现的论文数量</div>
+          <canvas id="timelineChart" height="180"></canvas>
+        </div>
+        <div class="chart-wrapper">
+          <div class="chart-title">引用最高的论文（Top 15）</div>
+          <canvas id="topChart" height="180"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-wrapper" style="margin-bottom: 16px;">
+        <div class="chart-title">发表时间 vs 引用数</div>
+        <canvas id="scatterChart" height="220"></canvas>
+      </div>
+
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+          <h3 style="margin: 0;">结果列表</h3>
+          <div class="pill">共 {{ papers|length }} 篇</div>
+        </div>
+        <div class="table-container">
+          {% if papers %}
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>标题</th>
+                <th>引用</th>
+                <th>发表时间</th>
+                <th>arXiv v1</th>
+                <th>链接</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for p in papers %}
+              <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ p.title }}</td>
+                <td>{{ p.cited_by_count }}</td>
+                <td>{{ p.publication_date or '—' }}</td>
+                <td>{{ p.first_version_date or '—' }}</td>
+                <td>
+                  {% if p.url %}
+                  <a href="{{ p.url }}" target="_blank" rel="noopener">链接</a>
+                  {% elif p.doi %}
+                  <a href="https://doi.org/{{ p.doi }}" target="_blank" rel="noopener">DOI</a>
+                  {% else %}
+                  <span class="empty">暂无</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% else %}
+          <div class="empty">还没有结果，先在上面输入关键词开始吧。</div>
+          {% endif %}
+        </div>
+      </div>
+    </main>
+
+    <script id="chart-data" type="application/json">{{ charts_json | safe }}</script>
+    <script>
+      const chartDataRaw = document.getElementById("chart-data").textContent;
+      const charts = chartDataRaw ? JSON.parse(chartDataRaw) : { timeline: [], top_citations: [], scatter: [] };
+
+      const palette = ["#7dd3fc", "#f6c177", "#a5b4fc", "#34d399", "#f472b6"];
+
+      const timelineCtx = document.getElementById("timelineChart")?.getContext("2d");
+      if (timelineCtx && charts.timeline?.length) {
+        new Chart(timelineCtx, {
+          type: "line",
+          data: {
+            labels: charts.timeline.map((d) => d.label),
+            datasets: [
+              {
+                data: charts.timeline.map((d) => d.count),
+                borderColor: palette[0],
+                backgroundColor: "rgba(125, 211, 252, 0.15)",
+                tension: 0.35,
+                fill: true,
+              },
+            ],
+          },
+          options: {
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: "#cbd5e1" }, grid: { display: false } },
+              y: { ticks: { color: "#cbd5e1" }, grid: { color: "rgba(255,255,255,0.08)" } },
+            },
+          },
+        });
+      }
+
+      const topCtx = document.getElementById("topChart")?.getContext("2d");
+      if (topCtx && charts.top_citations?.length) {
+        const barColors = charts.top_citations.map((_, idx) => palette[idx % palette.length] + "cc");
+        new Chart(topCtx, {
+          type: "bar",
+          data: {
+            labels: charts.top_citations.map((d) => d.label.substring(0, 40) + (d.label.length > 40 ? "…" : "")),
+            datasets: [
+              {
+                data: charts.top_citations.map((d) => d.value),
+                backgroundColor: barColors,
+              },
+            ],
+          },
+          options: {
+            plugins: { legend: { display: false } },
+            indexAxis: "y",
+            scales: {
+              x: { ticks: { color: "#cbd5e1" }, grid: { color: "rgba(255,255,255,0.08)" } },
+              y: { ticks: { color: "#cbd5e1" }, grid: { display: false } },
+            },
+          },
+        });
+      }
+
+      const scatterCtx = document.getElementById("scatterChart")?.getContext("2d");
+      if (scatterCtx && charts.scatter?.length) {
+        new Chart(scatterCtx, {
+          type: "scatter",
+          data: {
+            datasets: [
+              {
+                label: "发表时间 vs 引用数",
+                data: charts.scatter,
+                pointBackgroundColor: palette[1],
+                pointRadius: 4,
+              },
+            ],
+          },
+          options: {
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (ctx) => `${ctx.raw.label} | 引用 ${ctx.raw.y}`,
+                },
+              },
+            },
+            scales: {
+              x: {
+                type: "time",
+                time: { unit: "month" },
+                ticks: { color: "#cbd5e1" },
+                grid: { color: "rgba(255,255,255,0.08)" },
+              },
+              y: { ticks: { color: "#cbd5e1" }, grid: { color: "rgba(255,255,255,0.08)" } },
+            },
+          },
+        });
+      }
+    </script>
+  </body>
+</html>
